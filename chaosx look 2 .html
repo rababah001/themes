@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHAOSX</title>
+<style>
+  @font-face {
+    font-family: 'Revamped';
+    src: url('Revamped.otf') format('opentype');
+    font-weight: normal;
+    font-style: normal;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #020008;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  canvas#aurora {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  canvas#shards {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .center {
+    position: relative;
+    z-index: 3;
+    text-align: center;
+    user-select: none;
+  }
+
+  @keyframes glowPulse {
+    0%, 100% {
+      text-shadow:
+        0 0 10px  rgba(255,80,80,0.9),
+        0 0 25px  rgba(220,40,40,0.8),
+        0 0 55px  rgba(180,20,20,0.65),
+        0 0 100px rgba(150,10,10,0.45),
+        0 0 160px rgba(120,5,5,0.25);
+      filter: drop-shadow(0 0 18px rgba(255,60,60,0.7))
+              drop-shadow(0 0 40px rgba(200,20,20,0.5));
+    }
+    50% {
+      text-shadow:
+        0 0 15px  rgba(255,120,100,1),
+        0 0 35px  rgba(255,60,60,0.95),
+        0 0 75px  rgba(220,30,30,0.8),
+        0 0 130px rgba(180,15,15,0.6),
+        0 0 200px rgba(140,8,8,0.35);
+      filter: drop-shadow(0 0 28px rgba(255,80,60,0.9))
+              drop-shadow(0 0 60px rgba(220,30,30,0.65));
+    }
+  }
+
+  .logo {
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #fff;
+    font-family: 'Revamped', 'Arial Black', sans-serif;
+    text-transform: uppercase;
+    animation: glowPulse 2.4s ease-in-out infinite;
+    line-height: 1;
+  }
+
+
+  .tagline {
+    margin-top: 0.6em;
+    display: inline-block;
+    font-size: clamp(0.9rem, 2.2vw, 1.4rem);
+    font-weight: 600;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    font-family: 'Segoe UI', sans-serif;
+    color: #0a0a0a;
+    background: linear-gradient(90deg, #7fffd4, #a78bfa, #67e8f9);
+    padding: 0.3em 1.2em;
+    border-radius: 3px;
+    box-shadow:
+      0 0 18px rgba(167,139,250,0.7),
+      0 0 40px rgba(103,232,249,0.35);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="aurora"></canvas>
+<canvas id="shards"></canvas>
+
+<div class="center">
+  <div class="logo" id="logoText">CHAOSX</div>
+  <div class="tagline">made by</div>
+</div>
+
+<script>
+// ─── WATER VORTEX ───────────────────────────────────────────────────────────
+const auroraCanvas = document.getElementById('aurora');
+const ctx = auroraCanvas.getContext('2d');
+
+function resize() {
+  auroraCanvas.width  = window.innerWidth;
+  auroraCanvas.height = window.innerHeight;
+  shardsCanvas.width  = window.innerWidth;
+  shardsCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+
+let t = 0;
+function drawAurora() {
+  const W = auroraCanvas.width, H = auroraCanvas.height;
+  const cx = W * 0.5, cy = H * 0.5;
+  t += 0.004;
+
+  // Deep dark base
+  ctx.fillStyle = '#030002';
+  ctx.fillRect(0, 0, W, H);
+
+  const maxR = Math.hypot(cx, cy) * 1.25;
+  const ringCount = 90;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  for (let i = 0; i < ringCount; i++) {
+    const frac = i / ringCount;
+    const baseR = frac * maxR;
+    const segments = 220;
+
+    // Each ring spirals slightly as time passes
+    const spiralTwist = frac * Math.PI * 6 - t * (0.4 + frac * 0.6);
+
+    ctx.beginPath();
+    for (let j = 0; j <= segments; j++) {
+      const angle = (j / segments) * Math.PI * 2 + spiralTwist;
+
+      // Layered sine distortions — organic water look
+      const w1 = Math.sin(angle * 2  + t * 1.2  + frac * 7)  * (6  + frac * 18);
+      const w2 = Math.sin(angle * 5  - t * 0.7  + frac * 13) * (3  + frac * 9);
+      const w3 = Math.sin(angle * 11 + t * 1.8  + frac * 4)  * (1  + frac * 4);
+      const w4 = Math.sin(angle * 3  - t * 0.3  + frac * 20) * (4  + frac * 12);
+
+      const r = baseR + w1 + w2 + w3 + w4;
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      j === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+
+    // Crimson → dark red palette, brighter at mid-radius
+    const brightness = Math.sin(frac * Math.PI); // peaks at mid
+    const red   = Math.floor(80  + brightness * 140);
+    const green = Math.floor(frac * 8);
+    const blue  = Math.floor(frac * 5);
+    const alpha = 0.06 + brightness * 0.18;
+    ctx.strokeStyle = `rgba(${red},${green},${blue},${alpha})`;
+    ctx.lineWidth = 0.5 + frac * 1.0;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Deep vortex shadow — pulls darkness into the centre
+  const vortex = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR * 0.55);
+  vortex.addColorStop(0,   'rgba(0,0,0,0.92)');
+  vortex.addColorStop(0.25,'rgba(0,0,0,0.55)');
+  vortex.addColorStop(0.6, 'rgba(0,0,0,0.15)');
+  vortex.addColorStop(1,   'rgba(0,0,0,0)');
+  ctx.fillStyle = vortex;
+  ctx.fillRect(0, 0, W, H);
+
+  // Crimson glow ring — the lit band between shadow and outer water
+  const glow = ctx.createRadialGradient(cx, cy, maxR * 0.2, cx, cy, maxR * 0.7);
+  glow.addColorStop(0,   'rgba(0,0,0,0)');
+  glow.addColorStop(0.45,'rgba(160,10,10,0.12)');
+  glow.addColorStop(0.7, 'rgba(100,5,5,0.08)');
+  glow.addColorStop(1,   'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Edge vignette
+  const edge = ctx.createRadialGradient(cx, cy, maxR * 0.55, cx, cy, maxR * 1.1);
+  edge.addColorStop(0, 'rgba(0,0,0,0)');
+  edge.addColorStop(1, 'rgba(0,0,0,0.75)');
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ─── SHARDS ─────────────────────────────────────────────────────────────────
+const shardsCanvas = document.getElementById('shards');
+const sctx = shardsCanvas.getContext('2d');
+
+function drawKatana() {
+  sctx.clearRect(0, 0, shardsCanvas.width, shardsCanvas.height);
+}
+
+// ─── LOGO CUT EFFECT ────────────────────────────────────────────────────────
+const logoEl = document.getElementById('logoText');
+logoEl.innerHTML = 'CHAOSX';
+
+// ─── MAIN LOOP ───────────────────────────────────────────────────────────────
+resize();
+
+function loop() {
+  drawAurora();
+  drawKatana();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
